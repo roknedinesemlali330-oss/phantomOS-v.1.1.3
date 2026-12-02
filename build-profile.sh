@@ -357,7 +357,20 @@ Autolock=false
 LockOnResume=false
 EOF
 
-# Default desktop layout: floating bottom panel, icons centered, tray + clock on the right.
+# Keyboard layouts for the language indicator in the tray: English + Arabic, Alt+Shift switches.
+cat > $CFG/kxkbrc <<'EOF'
+[Layout]
+DisplayNames=,
+LayoutList=us,ara
+Use=true
+VariantList=,
+SwitchMode=Global
+ResetOldOptions=true
+Options=grp:alt_shift_toggle
+EOF
+
+# Default desktop layout: floating bottom panel, icons centered.
+# Right side (Windows 11 style): language indicator, then Wi-Fi / volume / brightness side by side, then the clock.
 LAYOUT=$(cat <<'EOF'
 var panel = new Panel;
 panel.location = "bottom";
@@ -375,10 +388,24 @@ tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:org.kde.konsole.desktop", "applications:firefox.desktop"]);
 
 panel.addWidget("org.kde.plasma.panelspacer");
-panel.addWidget("org.kde.plasma.systemtray");
+
+// System tray: only keyboard layout, Wi-Fi, volume and brightness, in one row.
+var tray = panel.addWidget("org.kde.plasma.systemtray");
+var trayId = tray.readConfig("SystrayContainmentId");
+if (trayId) {
+    var sys = desktopById(trayId);
+    sys.currentConfigGroup = ["General"];
+    var items = "org.kde.plasma.keyboardlayout,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.brightness";
+    sys.writeConfig("extraItems", items);
+    sys.writeConfig("shownItems", items);
+    sys.writeConfig("hiddenItems", "");
+    sys.writeConfig("scaleIconsToFit", true);
+}
+
 var clock = panel.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", false);
+clock.writeConfig("showDate", true);
+clock.writeConfig("dateDisplayFormat", "BelowTime");
 
 var desktops = desktopsForActivity(currentActivity());
 for (var i = 0; i < desktops.length; i++) {
